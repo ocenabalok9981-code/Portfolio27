@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>The Austrian Gambit | War of Succession 1740-48</title>
+    <!-- Google Fonts & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Three.js CDN -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0f0b0a;  /* deep dark base */
+            font-family: 'Inter', sans-serif;
+            color: #f0ede8;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #2a1e1b; }
+        ::-webkit-scrollbar-thumb { background: #b5651e; border-radius: 10px; }
+
+        /* Royal maroon & Prussian blue accents */
+        .maroon-bg { background: #6a1e2c; }
+        .prussian-text { color: #2c5f7a; }
+        .silver-border { border: 1px solid rgba(192, 192, 192, 0.4); }
+
+        h1, h2, h3, .royal-font {
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        h2 {
+            font-size: 2.8rem;
+            background: linear-gradient(135deg, #e6d5b8, #c49a6c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+            margin-bottom: 2rem;
+            border-left: 5px solid #b5651e;
+            padding-left: 1.2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* 3D canvas container */
+        #crown-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .hero-section {
+            position: relative;
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+            background: radial-gradient(circle at 20% 40%, #1e1412, #070403);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            max-width: 900px;
+            backdrop-filter: blur(4px);
+            background: rgba(0,0,0,0.55);
+            padding: 2rem 3rem;
+            border-radius: 48px;
+            border: 1px solid rgba(181, 101, 30, 0.6);
+            box-shadow: 0 25px 40px rgba(0,0,0,0.5);
+        }
+
+        .hero-content h1 {
+            font-size: 4.5rem;
+            font-weight: 800;
+            text-shadow: 4px 4px 12px #000;
+        }
+
+        .tagline {
+            font-size: 1.4rem;
+            font-style: italic;
+            color: #e6c8a0;
+            margin-top: 0.5rem;
+        }
+
+        /* Info Cards 3D style */
+        .card-3d {
+            background: rgba(30, 22, 20, 0.85);
+            backdrop-filter: blur(8px);
+            border-radius: 2rem;
+            padding: 1.8rem;
+            transition: all 0.3s ease;
+            border-bottom: 4px solid #b5651e;
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.4);
+            height: 100%;
+        }
+        .card-3d:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-bottom-color: #e6b87e;
+            box-shadow: 0 30px 40px -12px rgba(0,0,0,0.6);
+        }
+        .card-icon {
+            font-size: 2.8rem;
+            color: #e6b87e;
+            margin-bottom: 1rem;
+        }
+
+        /* Interactive map styles */
+        .map-container {
+            background: #1b1513;
+            border-radius: 2.5rem;
+            padding: 1.5rem;
+            border: 1px solid #a06535;
+            position: relative;
+        }
+        .map-svg {
+            width: 100%;
+            height: auto;
+            filter: drop-shadow(0 8px 12px black);
+        }
+        .map-point {
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .map-point circle {
+            fill: #e6b87e;
+            stroke: #6a1e2c;
+            stroke-width: 2;
+            transition: 0.2s;
+        }
+        .map-point:hover circle {
+            fill: #ffcf9a;
+            stroke: white;
+            r: 12;
+        }
+        .tooltip {
+            position: absolute;
+            background: #2c1e1a;
+            color: #f3e5c0;
+            padding: 0.6rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border-left: 4px solid #b5651e;
+            pointer-events: none;
+            transition: 0.1s;
+            z-index: 200;
+            white-space: nowrap;
+            font-family: monospace;
+        }
+
+        /* timeline */
+        .timeline-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        .timeline-card {
+            background: #251b18;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            text-align: center;
+            border-top: 3px solid #b5651e;
+        }
+        .timeline-year {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #e6b87e;
+        }
+
+        /* comic strips grid */
+        .comic-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .comic-panel {
+            background: #faf3e0;
+            color: #2a1e1b;
+            border-radius: 1rem;
+            padding: 1.2rem 0.8rem;
+            text-align: center;
+            box-shadow: 8px 8px 0 #9b6a3c;
+            transition: 0.2s;
+        }
+        .comic-emoji {
+            font-size: 3rem;
+            display: block;
+        }
+        .comic-text {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        /* Cartoon guide (fixed) */
+        .cartoon-guide {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            z-index: 1000;
+            width: 160px;
+            cursor: pointer;
+            filter: drop-shadow(0 8px 15px rgba(0,0,0,0.4));
+            transition: transform 0.2s;
+        }
+        .cartoon-guide:hover {
+            transform: scale(1.02);
+        }
+        .speech-bubble {
+            background: #fff3e0;
+            color: #391a12;
+            padding: 0.8rem 1rem;
+            border-radius: 30px 30px 30px 8px;
+            margin-bottom: 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-align: center;
+            border: 2px solid #b5651e;
+            position: relative;
+            font-family: 'Inter', sans-serif;
+        }
+        .queen-avatar svg {
+            width: 100%;
+            border-radius: 50%;
+            background: #6a1e2c;
+            border: 3px solid #e6c288;
+        }
+
+        footer {
+            background: #0c0807;
+            padding: 2rem 0;
+            margin-top: 3rem;
+            border-top: 1px solid #b5651e;
+        }
+
+        @media (max-width: 900px) {
+            .hero-content h1 { font-size: 2.5rem; }
+            h2 { font-size: 2rem; }
+            .comic-grid { grid-template-columns: repeat(2,1fr); gap: 1rem; }
+            .cartoon-guide { width: 130px; bottom: 15px; right: 10px; }
+        }
+        @media (max-width: 600px) {
+            .container { padding: 0 1.2rem; }
+            .card-3d { padding: 1rem; }
+        }
+        .btn-learn {
+            display: inline-block;
+            margin-top: 2rem;
+            background: #b5651e;
+            padding: 0.8rem 2rem;
+            border-radius: 40px;
+            color: white;
+            font-weight: bold;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .section-pad {
+            padding: 4rem 0;
+            border-bottom: 1px solid rgba(165, 101, 53, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<!-- 3D Canvas for rotating crown -->
+<div id="crown-canvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></div>
+
+<!-- Hero Section with 3D background -->
+<section class="hero-section" style="position: relative;">
+    <div class="hero-content">
+        <h1>⚜️ THE AUSTRIAN GAMBIT ⚜️</h1>
+        <div class="tagline">একটি সিংহাসন, এক ডজন শত্রু! – ১৭৪০-১৭৪৮</div>
+        <p style="margin-top: 1.5rem; font-size: 1.2rem; max-width: 700px;">যখন ইউরোপের আইন ভেঙে তছনছ হয়ে গেল, আর এক নারী যুগের গতিপথ বদলে দিলেন।</p>
+        <a href="#triggers" class="btn-learn"><i class="fas fa-crown"></i> যুদ্ধের আগুন দেখুন</a>
+    </div>
+</section>
+
+<main class="container">
+    <!-- Causes Section : 4 triggers -->
+    <section id="triggers" class="section-pad">
+        <h2><i class="fas fa-skull-crossbones"></i> যুদ্ধের চারটি মূল কারণ</h2>
+        <div class="row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2rem;">
+            <div class="card-3d">
+                <div class="card-icon"><i class="fas fa-file-signature"></i></div>
+                <h3>📜 প্র্যাগমেটিক স্যাংশন অমান্য</h3>
+                <p>ইউরোপের দেশগুলো (ফ্রান্স, প্রুশিয়া) আগে আইন মেনে নিয়েও সম্রাটের মৃত্যুর পর প্রতিজ্ঞা ভঙ্গ করে। তাদের দাবি - “নারী হতে পারে না অস্ট্রিয়ার শাসক।”</p>
+            </div>
+            <div class="card-3d">
+                <div class="card-icon"><i class="fas fa-crown"></i></div>
+                <h3>💎 ফ্রেডরিক দ্য গ্রেটের উচ্চাকাঙ্ক্ষা</h3>
+                <p>প্রুশিয়ার রাজা ফ্রেডরিক চুপিসারে অস্ট্রিয়ার সম্পদশালী সাইলেসিয়া দখল করেন। এটাই ছিল যুদ্ধের আগুনের খনি!</p>
+            </div>
+            <div class="card-3d">
+                <div class="card-icon"><i class="fas fa-handshake"></i></div>
+                <h3>🎭 ফ্রান্স-ইংল্যান্ডের শত্রুতা</h3>
+                <p>ফ্রান্স অস্ট্রিয়ার দুর্বলতা চাইত, ইংল্যান্ড চাইত না ফ্রান্স শক্তিশালী হোক। ফলে ফ্রান্স অস্ট্রিয়ার বিরুদ্ধে, ইংল্যান্ড পক্ষে নামে।</p>
+            </div>
+            <div class="card-3d">
+                <div class="card-icon"><i class="fas fa-flag"></i></div>
+                <h3>👑 স্পেন ও বাভারিয়ার দাবি</h3>
+                <p>স্পেন এবং বাভারিয়ার রাজা অস্ট্রিয়ার কয়েকটি অঞ্চলের মালিকানা দাবি করে বসেন – চারদিক থেকে সংকট!</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Aftermath Section -->
+    <section class="section-pad">
+        <h2><i class="fas fa-balance-scale"></i> ফলাফল : ইউরোপ বদলে গেল</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(270px,1fr)); gap: 2rem;">
+            <div class="card-3d"><i class="fas fa-female" style="font-size:2rem; color:#e6b87e;"></i> <h3>✅ মারিয়া থেরেসার সিংহাসন রক্ষা</h3><p>সবশেষে সব দেশ মারিয়া থেরেসাকে অস্ট্রিয়ার রানি স্বীকার করতে বাধ্য হয়। স্বামী প্রথম ফ্রান্সিস হন পবিত্র রোমান সম্রাট।</p></div>
+            <div class="card-3d"><i class="fas fa-chart-line" style="font-size:2rem; color:#2c5f7a;"></i> <h3>📉 প্রুশিয়ার উত্থান</h3><p>প্রুশিয়া সাইলেসিয়া ধরে রাখতে সক্ষম হয় এবং ইউরোপের বড় শক্তিতে পরিণত হয়। জার্মান দ্বৈততা শুরু!</p></div>
+            <div class="card-3d"><i class="fas fa-globe-americas"></i> <h3>🚢 ঔপনিবেশিক লড়াই</h3><p>ভারতে মাদ্রাজের লড়াই, আমেরিকায় উপনিবেশিক সংঘর্ষ – আধুনিক বিশ্বযুদ্ধের পূর্বাভাস।</p></div>
+            <div class="card-3d"><i class="fas fa-hourglass-half"></i> <h3>⏳ পরবর্তী যুদ্ধের বীজ</h3><p>অস্ট্রিয়া প্রতিশোধের ফন্দি আটে → সপ্তবর্ষব্যাপী যুদ্ধের (1756-63) পথ তৈরি।</p></div>
+        </div>
+    </section>
+
+    <!-- Interactive MAP + 2D cartoon style -->
+    <section class="section-pad">
+        <h2><i class="fas fa-map"></i> নজরদারি মানচিত্র (ক্লিক করুন)</h2>
+        <div class="map-container" id="interactive-map">
+            <svg viewBox="0 0 800 500" class="map-svg">
+                <rect width="800" height="500" fill="#241a17" rx="20" />
+                <!-- stylised europe shape (conceptual) -->
+                <path d="M200,100 L250,80 L320,110 L380,90 L440,120 L500,100 L560,130 L620,110 L680,150 L700,200 L680,280 L620,320 L560,360 L500,380 L440,390 L380,370 L320,380 L260,360 L220,320 L180,260 L160,200 L170,150 L200,100Z" fill="#2f3e46" stroke="#b5651e" stroke-width="2" opacity="0.8"/>
+                <!-- markers -->
+                <g class="map-point" data-location="Silesia" data-info="💎 সাইলেসিয়া: প্রুশিয়া দখল করে নেয়, সবচেয়ে ধনী শিল্প অঞ্চল।">
+                    <circle cx="420" cy="200" r="10" fill="#e6b87e" stroke="#6a1e2c" stroke-width="2" />
+                    <text x="415" y="190" fill="#f5d742" font-size="10" font-weight="bold">সাইলেসিয়া</text>
+                </g>
+                <g class="map-point" data-location="Vienna" data-info="👑 ভিয়েনা: অস্ট্রিয়ার রাজধানী, মারিয়া থেরেসার দুর্ভেদ্য ঘাঁটি।">
+                    <circle cx="370" cy="220" r="8" fill="#e6b87e" />
+                    <text x="360" y="210" fill="#ddb892" font-size="9">ভিয়েনা</text>
+                </g>
+                <g class="map-point" data-location="Madras" data-info="🌊 মাদ্রাজ: ভারতের যুদ্ধক্ষেত্র, ইংরেজ-ফরাসি নৌ লড়াই।">
+                    <circle cx="690" cy="380" r="8" fill="#c48b56" />
+                    <text x="660" y="395" fill="#ddb892" font-size="9">মাদ্রাজ</text>
+                </g>
+                <g class="map-point" data-location="Aix-la-Chapelle" data-info="✍️ আই-লা-শাপেল: ১৭৪৮ সন্ধি স্থান, যুদ্ধবিরতি স্বাক্ষর।">
+                    <circle cx="310" cy="150" r="8" fill="#c48b56" />
+                    <text x="280" y="140" fill="#ddb892" font-size="9">সন্ধি শহর</text>
+                </g>
+                <g class="map-point" data-location="Berlin" data-info="⚔️ বার্লিন: ফ্রেডরিক দ্য গ্রেটের রাজধানী, সামরিক উদ্ভব।">
+                    <circle cx="480" cy="140" r="7" fill="#2c5f7a" />
+                    <text x="475" y="130" fill="#bbaa88" font-size="9">বার্লিন</text>
+                </g>
+            </svg>
+            <div id="map-tooltip" class="tooltip" style="display: none;"></div>
+            <p class="prussian-text" style="margin-top: 16px; font-size: 0.9rem;"><i class="fas fa-mouse-pointer"></i> যুদ্ধের গুরুত্বপূর্ণ এলাকায় ক্লিক/হোভার করুন</p>
+        </div>
+    </section>
+
+    <!-- Timeline (3 memorable dates) -->
+    <section class="section-pad">
+        <h2><i class="far fa-clock"></i> ৩ সেকেন্ডে ৩টি তারিখ – দ্রুত মুখস্থ</h2>
+        <div class="timeline-grid">
+            <div class="timeline-card"><div class="timeline-year">১৭৪০</div><i class="fas fa-fist-raised"></i><p>যুদ্ধের সূচনা: ফ্রেডরিক সাইলেসিয়া দখল করে, ইউরোপ জুড়ে সংঘাত শুরু</p></div>
+            <div class="timeline-card"><div class="timeline-year">১৭৪৫</div><i class="fas fa-exchange-alt"></i><p>টার্নিং পয়েন্ট: অস্ট্রিয়া কিছু জমি ফিরে পায়, প্রুশিয়া চাপে পড়ে</p></div>
+            <div class="timeline-card"><div class="timeline-year">১৭৪৮</div><i class="fas fa-handshake"></i><p>সন্ধি স্বাক্ষর (আই-লা-শাপেল) – সাময়িক শান্তি, প্রুশিয়া সাইলেসিয়া রাখে</p></div>
+        </div>
+        <p style="margin-top: 1.5rem; background:#2a1e1a; padding: 0.8rem; border-radius: 60px; text-align:center;"><strong>ইতিহাসের মূল স্রোত:</strong> ১৭৪০ ▶ ১৭৪৮ – মাত্র ৮ বছরে ইউরোপের মানচিত্র বদলে যায়।</p>
+    </section>
+
+    <!-- Comic Strip Recap -->
+    <section class="section-pad">
+        <h2><i class="fas fa-theater-masks"></i> কমিক স্ট্রিপ রিক্যাপ (২ডি কার্টুন)</h2>
+        <div class="comic-grid">
+            <div class="comic-panel"><span class="comic-emoji">👑⚰️</span><div class="comic-text">সম্রাট চার্লসের মৃত্যু, মারিয়া সিংহাসনে বসেন</div></div>
+            <div class="comic-panel"><span class="comic-emoji">🤴🗡️💰</span><div class="comic-text">ফ্রেডরিক চুপিসারে সাইলেসিয়া লুঠ করে নেয়</div></div>
+            <div class="comic-panel"><span class="comic-emoji">🇫🇷🇬🇧🤯</span><div class="comic-text">ফ্রান্স-ইংল্যান্ড তর্কে জড়িয়ে যায়, যুদ্ধ ছড়ায়</div></div>
+            <div class="comic-panel"><span class="comic-emoji">🤝📜🔄</span><div class="comic-text">১৭৪৮ সন্ধি: প্রুশিয়া পুরস্কার পায়, অস্ট্রিয়া রাগ জমায়</div></div>
+        </div>
+        <p style="margin-top: 1rem; font-style:italic; text-align:center;">"প্রুশিয়া জিতল সাইলেসিয়া, কিন্তু অস্ট্রিয়া হারায়নি মুকুট! এই যুদ্ধই তৈরি করল পরের মহাযুদ্ধের সূত্রপাত।"</p>
+    </section>
+
+    <!-- Memory Trick : 3 S -->
+    <section style="background: linear-gradient(145deg, #1b110e, #0e0907); border-radius: 48px; padding: 2rem; margin: 2rem 0;">
+        <h2 style="border-left-color: #e6c288;">🧠 দ্রুত মুখস্থ করার কৌশল: "৩-টি S"</h2>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-around; gap: 1rem; margin: 2rem 0;">
+            <div style="text-align:center; background:#2a201c; border-radius: 28px; padding: 1rem 1.5rem;"><span style="font-size: 3rem;">S¹</span><br><strong>Succession</strong><br>উত্তরাধিকার সংকট</div>
+            <div style="text-align:center; background:#2a201c; border-radius: 28px; padding: 1rem 1.5rem;"><span style="font-size: 3rem;">S²</span><br><strong>Silesia</strong><br>প্রুশিয়ার দখল</div>
+            <div style="text-align:center; background:#2a201c; border-radius: 28px; padding: 1rem 1.5rem;"><span style="font-size: 3rem;">S³</span><br><strong>Settlement</strong><br>১৪৮-এর আই-লা-শাপেল সন্ধি</div>
+        </div>
+        <p class="prussian-text" style="text-align: center; font-weight: bold;">Succession ➜ Silesia ➜ Settlement – এই তিনটি S ধারাবাহিকভাবে পুরো কাহিনি ধরে রাখবে!</p>
+    </section>
+</main>
+
+<footer>
+    <div class="container" style="text-align: center;">
+        <p><i class="fas fa-crown"></i> অস্ট্রিয়ার উত্তরাধিকার যুদ্ধ (১৭৪০–১৭৪৮) – ইউরোপের ক্ষমতার দোলাচল শুরু এখান থেকেই।</p>
+        <p style="margin-top: 1rem;">✨ ডিজাইন: The Austrian Gambit | রাজকীয় মেরুন 𝅘𝅥𝅮 প্রুশিয়ান নীল ✨</p>
+    </div>
+</footer>
+
+<!-- Cartoon Guide (Queen Maria) fixed -->
+<div class="cartoon-guide" id="queenGuide">
+    <div class="speech-bubble" id="queenSpeech">
+        “প্রাগমেটিক স্যাংশন ভাঙলেই কি হয়? আমি আমার মুকুট রেখেছি, তুমিও ৩টি S মনে রেখো!”
+    </div>
+    <div class="queen-avatar">
+        <svg viewBox="0 0 100 100" width="100%" height="auto">
+            <circle cx="50" cy="50" r="48" fill="#6a1e2c" stroke="#e6c288" stroke-width="2"/>
+            <circle cx="35" cy="45" r="4" fill="white"/>
+            <circle cx="65" cy="45" r="4" fill="white"/>
+            <path d="M40 65 Q50 75 60 65" stroke="white" fill="none" stroke-width="3"/>
+            <path d="M25 25 L35 20 L50 28 L65 20 L75 25 L70 15 L50 8 L30 15 Z" fill="#e6b87e"/>
+            <rect x="45" y="70" width="10" height="20" fill="#b5651e" />
+            <path d="M30 85 L70 85 L65 95 L35 95 Z" fill="#b5651e" />
+            <text x="20" y="25" font-size="8" fill="gold">⚔️</text>
+            <text x="75" y="80" font-size="10" fill="#FFD966">📖</text>
+        </svg>
+    </div>
+</div>
+
+<script type="module">
+    import * as THREE from 'three';
+
+    // setup 3D Crown scene
+    const canvasContainer = document.getElementById('crown-canvas');
+    const scene = new THREE.Scene();
+    scene.background = null; // transparent
+    
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 8);
+    camera.lookAt(0, 1, 0);
+    
+    const renderer = new THREE.WebGLRenderer({ alpha: true }); // transparent bg
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    canvasContainer.appendChild(renderer.domElement);
+    
+    // Create a stylized 3D crown using torus, cylinders and a sphere
+    const crownGroup = new THREE.Group();
+    
+    // base ring
+    const baseRing = new THREE.TorusGeometry(1.2, 0.12, 32, 100);
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffcc77, metalness: 0.85, roughness: 0.3, emissive: 0x442200 });
+    const ring = new THREE.Mesh(baseRing, goldMat);
+    ring.rotation.x = Math.PI / 2;
+    crownGroup.add(ring);
+    
+    // main cylinder (crown band)
+    const band = new THREE.CylinderGeometry(1.2, 1.2, 0.5, 32);
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xdd9933, metalness: 0.7 });
+    const bandMesh = new THREE.Mesh(band, bandMat);
+    bandMesh.position.y = 0.25;
+    crownGroup.add(bandMesh);
+    
+    // spikes
+    const spikeGeo = new THREE.ConeGeometry(0.2, 0.8, 8);
+    for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const spike = new THREE.Mesh(spikeGeo, goldMat);
+        spike.position.x = Math.cos(angle) * 1.2;
+        spike.position.z = Math.sin(angle) * 1.2;
+        spike.position.y = 0.65;
+        crownGroup.add(spike);
+    }
+    // central orb
+    const orb = new THREE.SphereGeometry(0.38, 32, 32);
+    const orbMat = new THREE.MeshStandardMaterial({ color: 0xffaa55, emissive: 0x331a00, metalness: 0.9 });
+    const orbMesh = new THREE.Mesh(orb, orbMat);
+    orbMesh.position.y = 0.9;
+    crownGroup.add(orbMesh);
+    
+    // cross on top
+    const crossBar = new THREE.BoxGeometry(0.5, 0.08, 0.1);
+    const crossMat = new THREE.MeshStandardMaterial({ color: 0xffdd99 });
+    const crossHor = new THREE.Mesh(crossBar, crossMat);
+    crossHor.position.y = 1.1;
+    const crossVer = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.1), crossMat);
+    crossVer.position.y = 1.15;
+    crownGroup.add(crossHor);
+    crownGroup.add(crossVer);
+    
+    scene.add(crownGroup);
+    
+    // lights
+    const ambientLight = new THREE.AmbientLight(0x443322);
+    scene.add(ambientLight);
+    const mainLight = new THREE.DirectionalLight(0xffeebb, 1);
+    mainLight.position.set(2, 5, 3);
+    scene.add(mainLight);
+    const backLight = new THREE.PointLight(0xcc8855, 0.5);
+    backLight.position.set(-2, 1, -3);
+    scene.add(backLight);
+    const fillLight = new THREE.PointLight(0xaa7755, 0.4);
+    fillLight.position.set(1, 2, 2);
+    scene.add(fillLight);
+    
+    // scroll animation: rotate crown based on scrollY
+    let targetRotation = 0;
+    window.addEventListener('scroll', () => {
+        const scrollPercent = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+        targetRotation = scrollPercent * Math.PI * 2; // full rotation
+    });
+    
+    function animate() {
+        requestAnimationFrame(animate);
+        // smooth interpolation
+        crownGroup.rotation.y += (targetRotation - crownGroup.rotation.y) * 0.08;
+        crownGroup.rotation.x = Math.sin(Date.now() * 0.0005) * 0.1;
+        crownGroup.rotation.z = Math.cos(Date.now() * 0.0004) * 0.05;
+        renderer.render(scene, camera);
+    }
+    animate();
+    
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    // Hover / click tooltip for map SVG
+    const tooltip = document.getElementById('map-tooltip');
+    const points = document.querySelectorAll('.map-point');
+    points.forEach(point => {
+        point.addEventListener('mouseenter', (e) => {
+            const info = point.getAttribute('data-info');
+            const loc = point.getAttribute('data-location');
+            tooltip.innerHTML = `<strong>${loc}</strong><br>${info}`;
+            tooltip.style.display = 'block';
+        });
+        point.addEventListener('mousemove', (e) => {
+            tooltip.style.left = (e.clientX + 15) + 'px';
+            tooltip.style.top = (e.clientY - 30) + 'px';
+        });
+        point.addEventListener('mouseleave', () => {
+            tooltip.style.display = 'none';
+        });
+        point.addEventListener('click', () => {
+            alert(point.getAttribute('data-info'));
+        });
+    });
+    
+    // cartoon speech bubble rotation tips
+    const queenBubble = document.getElementById('queenSpeech');
+    const messages = [
+        "👑 "S" মনে রেখো: Succession → Silesia → Settlement!",
+        "⚔️ প্রুশিয়া সাইলেসিয়া কেড়ে নিলেও, আমি হাল ছাড়িনি!",
+        "📜 ১৭৪৮-এর সন্ধি সাময়িক শান্তি এনেছিল, কিন্তু পরের যুদ্ধ আসবে সপ্তবর্ষব্যাপী!"
+    ];
+    let msgIndex = 0;
+    setInterval(() => {
+        msgIndex = (msgIndex + 1) % messages.length;
+        queenBubble.textContent = messages[msgIndex];
+    }, 5000);
+</script>
+</body>
+</html>
